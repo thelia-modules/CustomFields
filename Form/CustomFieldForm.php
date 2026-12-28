@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace CustomFields\Form;
 
+use CustomFields\Model\CustomFieldOptionPageQuery;
 use CustomFields\Model\CustomFieldParentQuery;
+use CustomFields\Model\CustomFieldQuery;
 use CustomFields\Model\Map\CustomFieldTableMap;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -18,13 +20,42 @@ final class CustomFieldForm extends BaseForm
 {
     private function getParentChoices()
     {
-        $parents = CustomFieldParentQuery::create()->find();
         $parentChoices = [];
+
+        $parents = CustomFieldParentQuery::create()->find();
         foreach ($parents as $parent) {
             $parentChoices[$parent->getTitle()] = $parent->getId();
         }
+
+        $repeaters = CustomFieldQuery::create()
+            ->filterByType('repeater')
+            ->find();
+        foreach ($repeaters as $repeater) {
+            $parentChoices['↳ ' . $repeater->getTitle() . ' (Repeater)'] = $repeater->getId();
+        }
+
         return $parentChoices;
     }
+    private function getSourceChoices(): array
+    {
+        $choices = [
+            Translator::getInstance()->trans('Content', [], 'customfields') => 'content',
+            Translator::getInstance()->trans('Product', [], 'customfields') => 'product',
+            Translator::getInstance()->trans('Category', [], 'customfields') => 'category',
+            Translator::getInstance()->trans('Folder', [], 'customfields') => 'folder',
+            Translator::getInstance()->trans('General', [], 'customfields') => 'general',
+        ];
+
+        // Add option pages as sources
+        $optionPages = CustomFieldOptionPageQuery::create()->orderByTitle()->find();
+        foreach ($optionPages as $optionPage) {
+            $label = Translator::getInstance()->trans('Option Page', [], 'customfields') . ': ' . $optionPage->getTitle();
+            $choices[$label] = 'option_page_' . $optionPage->getCode();
+        }
+
+        return $choices;
+    }
+
     protected function buildForm(): void
     {
         $this->formBuilder
@@ -74,11 +105,13 @@ final class CustomFieldForm extends BaseForm
                         Translator::getInstance()->trans('Text', [], 'customfields') => CustomFieldTableMap::COL_TYPE_TEXT,
                         Translator::getInstance()->trans('Textarea', [], 'customfields') => CustomFieldTableMap::COL_TYPE_TEXTAREA,
                         Translator::getInstance()->trans('Wysiwyg', [], 'customfields') => CustomFieldTableMap::COL_TYPE_WYSIWYG,
+                        Translator::getInstance()->trans('Checkbox', [], 'customfields') => CustomFieldTableMap::COL_TYPE_CHECKBOX ?? 'checkbox',
                         Translator::getInstance()->trans('Content', [], 'customfields') => CustomFieldTableMap::COL_TYPE_CONTENT,
                         Translator::getInstance()->trans('Category', [], 'customfields') => CustomFieldTableMap::COL_TYPE_CATEGORY,
                         Translator::getInstance()->trans('Folder', [], 'customfields') => CustomFieldTableMap::COL_TYPE_FOLDER,
                         Translator::getInstance()->trans('Product', [], 'customfields') => CustomFieldTableMap::COL_TYPE_PRODUCT,
                         Translator::getInstance()->trans('Image', [], 'customfields') => CustomFieldTableMap::COL_TYPE_IMAGE,
+                        Translator::getInstance()->trans('Repeater', [], 'customfields') => CustomFieldTableMap::COL_TYPE_REPEATER ?? 'repeater',
                     ],
                     'label' => Translator::getInstance()->trans('Type', [], 'customfields'),
                     'label_attr' => ['for' => 'custom_field_type'],
@@ -101,13 +134,7 @@ final class CustomFieldForm extends BaseForm
                     'constraints' => [
                         new NotBlank(),
                     ],
-                    'choices' => [
-                        Translator::getInstance()->trans('Content', [], 'customfields') => 'content',
-                        Translator::getInstance()->trans('Product', [], 'customfields') => 'product',
-                        Translator::getInstance()->trans('Category', [], 'customfields') => 'category',
-                        Translator::getInstance()->trans('Folder', [], 'customfields') => 'folder',
-                        Translator::getInstance()->trans('General', [], 'customfields') => 'general',
-                    ],
+                    'choices' => $this->getSourceChoices(),
                     'label' => Translator::getInstance()->trans('Sources', [], 'customfields'),
                     'label_attr' => ['for' => 'custom_field_sources'],
                     'required' => true,

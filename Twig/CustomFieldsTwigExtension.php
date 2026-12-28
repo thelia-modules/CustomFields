@@ -5,6 +5,7 @@ namespace CustomFields\Twig;
 use CustomFields\Model\CustomFieldImage;
 use CustomFields\Model\CustomFieldImageQuery;
 use CustomFields\Service\CustomFieldService;
+use CustomFields\Service\ImageService;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
@@ -14,6 +15,7 @@ class CustomFieldsTwigExtension extends AbstractExtension
     public function __construct(
         private readonly RequestStack $requestStack,
         private readonly CustomFieldService $customFieldService,
+        private readonly ImageService $imageService,
     ) {}
 
     public function getFunctions(): array
@@ -21,7 +23,38 @@ class CustomFieldsTwigExtension extends AbstractExtension
         return [
             new TwigFunction('custom_field_value', [$this, 'getCustomFieldValue']),
             new TwigFunction('custom_field_image', [$this, 'getCustomFieldImage']),
+            new TwigFunction('custom_field_images', [$this, 'getCustomFieldImages']),
+            new TwigFunction('custom_field_repeater', [$this, 'getRepeaterValues']),
         ];
+    }
+
+    /**
+     * Return the images attached to a custom field value, as a list of {id, url}.
+     * Reproduces the legacy custom_field_image_loop for the Twig back-office.
+     *
+     * @return array<int, array{id: int, url: string}>
+     */
+    public function getCustomFieldImages(?int $customFieldValueId): array
+    {
+        if ($customFieldValueId === null) {
+            return [];
+        }
+
+        $images = CustomFieldImageQuery::create()
+            ->filterByCustomFieldValueId($customFieldValueId)
+            ->find();
+
+        $result = [];
+        /** @var CustomFieldImage $image */
+        foreach ($images as $image) {
+            [$fileUrl] = $this->imageService->imageProcess($image, false, 'none');
+            $result[] = [
+                'id' => $image->getId(),
+                'url' => $fileUrl ?? '',
+            ];
+        }
+
+        return $result;
     }
 
     /**
@@ -39,9 +72,48 @@ class CustomFieldsTwigExtension extends AbstractExtension
     {
         // If no locale provided, use current session locale
         if ($locale === null) {
-            $locale = $this->requestStack->getCurrentRequest()->getSession()->getLang()->getLocale();
+            $locale = $this->resolveCurrentLocale();
         }
 
         return $this->customFieldService->getCustomFieldValue($code, $source, $sourceId, $locale);
+    }
+
+    /**
+     * Get image ID for a custom image field, usable with custom_field_image_loop.
+     * Usage: {{ custom_field_image('my_image_code', 'product', product_id) }}
+     */
+    public function getCustomFieldImage(string $code, ?string $source = 'general', ?int $sourceId = null, ?string $locale = null): ?int
+    {
+        if ($locale === null) {
+            $locale = $this->resolveCurrentLocale();
+        }
+
+        $imageId = $this->customFieldService->getCustomFieldValue($code, $source, $sourceId, $locale);
+
+        return $imageId !== null ? (int) $imageId : null;
+    }
+
+    public function getRepeaterValues(string $code, ?string $source = 'general', ?int $sourceId = null, ?string $locale = null): array
+    {
+        if ($locale === null) {
+            $locale = $this->resolveCurrentLocale();
+        }
+
+        return $this->customFieldService->getRepeaterValues($code, $source, $sourceId, $locale);
+    }
+
+    /**
+     * Resolve the current locale from the session, falling back to the default
+     * language locale in sessionless contexts (CLI, error pages).
+     */
+    private function resolveCurrentLocale(): string
+    {
+        $request = $this->requestStack->getCurrentRequest();
+
+        if (null !== $request && $request->hasSession()) {
+            return $request->getSession()->getLang()->getLocale();
+        }
+
+        return \Thelia\Model\LangQuery::create()->findOneByByDefault(true)?->getLocale() ?? 'en_US';
     }
 }

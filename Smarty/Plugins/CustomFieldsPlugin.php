@@ -14,22 +14,40 @@ class CustomFieldsPlugin extends AbstractSmartyPlugin
         private readonly CustomFieldService $customFieldService,
     ) {}
 
-    public function getPluginDescriptors()
+    public function getPluginDescriptors(): array
     {
         return [
-            new SmartyPluginDescriptor('function', 'custom_field_value', $this, 'getCustomFieldValue')
+            new SmartyPluginDescriptor('function', 'custom_field_value', $this, 'getCustomFieldValue'),
+            new SmartyPluginDescriptor('function', 'custom_field_repeater', $this, 'assignRepeaterRows'),
         ];
     }
 
-    public function getCustomFieldValue(array $params, \Smarty_Internal_Template $smarty) {
-        $code = $params['code'];
-        $source = $params['source'] ?? 'general';
-        $sourceId = isset($params['source_id']) ? (int) $params['source_id'] : null;
-        $locale = $params['locale'] ?? null;
-        // If no locale provided, use current session locale
-        if ($locale === null) {
-            $locale = $this->requestStack->getCurrentRequest()->getSession()->getLang()->getLocale();
-        }
-        return $this->customFieldService->getCustomFieldValue($code, $source, $sourceId, $locale);
+    public function getCustomFieldValue(array $params, \Smarty_Internal_Template $smarty): string|int|null
+    {
+        return $this->customFieldService->getCustomFieldValue(
+            $params['code'],
+            $params['source'] ?? 'general',
+            isset($params['source_id']) ? (int) $params['source_id'] : null,
+            $params['locale'] ?? $this->getCurrentLocale()
+        );
+    }
+
+    /**
+     * Assigns the rows of a repeater field, each one indexed by sub-field code:
+     * {custom_field_repeater code="links" source="option_page_menu" assign="rows"}
+     */
+    public function assignRepeaterRows(array $params, \Smarty_Internal_Template $smarty): void
+    {
+        $smarty->assign($params['assign'], $this->customFieldService->getRepeaterValues(
+            $params['code'],
+            $params['source'] ?? 'general',
+            isset($params['source_id']) ? (int) $params['source_id'] : null,
+            $params['locale'] ?? $this->getCurrentLocale()
+        ));
+    }
+
+    private function getCurrentLocale(): string
+    {
+        return $this->requestStack->getCurrentRequest()->getSession()->getLang()->getLocale();
     }
 }
