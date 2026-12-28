@@ -1,0 +1,22 @@
+{* Delete routes only accept POST with a token: links marked data-customfields-delete are submitted that way. *}
+<script>
+    document.addEventListener('click', (event) => {
+        const link = event.target.closest('a[data-customfields-delete]');
+
+        if (!link) {
+            return;
+        }
+
+        event.preventDefault();
+
+        if (!confirm(link.dataset.customfieldsDelete)) {
+            return;
+        }
+
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = link.href;
+        document.body.appendChild(form);
+        form.submit();
+    });
+</script>

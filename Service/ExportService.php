@@ -192,6 +192,7 @@ class ExportService
                     foreach ($field['sub_fields'] as $position => $subFieldData) {
                         $subField = CustomFieldQuery::create()
                             ->filterByCode($subFieldData['code'])
+                            ->filterByCustomFieldParentId($customField->getId())
                             ->findOneOrCreate();
 
                         $subField

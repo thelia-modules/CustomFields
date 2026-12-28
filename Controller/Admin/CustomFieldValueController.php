@@ -35,13 +35,8 @@ use Thelia\Tools\URL;
 final class CustomFieldValueController extends BaseAdminController
 {
     // champs qui n'ont pas de traductions
-    public const CUSTOM_FIELD_SIMPLE_VALUES = [
-        CustomFieldTableMap::COL_TYPE_CONTENT,
-        CustomFieldTableMap::COL_TYPE_CATEGORY,
-        CustomFieldTableMap::COL_TYPE_FOLDER,
-        CustomFieldTableMap::COL_TYPE_PRODUCT,
-        CustomFieldTableMap::COL_TYPE_CHECKBOX ?? 'checkbox'
-    ];
+    // Literal values: this constant is read while the container is compiled, before Propel generates its map classes.
+    public const CUSTOM_FIELD_SIMPLE_VALUES = ['content', 'category', 'folder', 'product', 'checkbox'];
 
     #[Route(path: '/values/save', name: 'values_save', methods: ['POST'])]
     public function saveCustomFieldValues(): Response

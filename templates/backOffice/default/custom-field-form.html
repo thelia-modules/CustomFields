@@ -270,9 +270,9 @@
                                                            class="btn btn-xs btn-default">
                                                             <i class="glyphicon glyphicon-edit"></i>
                                                         </a>
-                                                        <a href="{url path='/admin/module/customfields/delete/%id' id=$sub_field->getId()}"
+                                                        <a href="{token_url path='/admin/module/customfields/delete/%id' id=$sub_field->getId()}"
                                                            class="btn btn-xs btn-danger"
-                                                           onclick="return confirm('{intl l='Supprimer ce sous-champ ?' d='customfields'}');">
+                                                           data-customfields-delete="{intl l='Supprimer ce sous-champ ?' d='customfields'}">
                                                             <i class="glyphicon glyphicon-trash"></i>
                                                         </a>
                                                     </td>
@@ -315,11 +315,9 @@
             const noInternational = ['content', 'category', 'folder', 'product', 'image', 'checkbox'];
             const isInternational = document.querySelector('#custom_field_is_international');
             const type = document.querySelector('#custom_field_type');
-            console.log(noInternational);
 
             if (isInternational && type) {
                 type.addEventListener('input', function(e) {
-                    console.log(type.value);
                     if (noInternational.includes(type.value)) {
                         isInternational.checked = false;
                         isInternational.disabled = true;
@@ -332,4 +330,5 @@
         });
     </script>
 
+    {include file="./includes/post-delete.html"}
 {/block}

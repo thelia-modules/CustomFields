@@ -60,10 +60,10 @@
                                    title="{intl l='Modifier' d='customfields'}">
                                     <i class="glyphicon glyphicon-edit"></i>
                                 </a>
-                                <a href="{url path='/admin/module/customfields/delete/%id' id=$custom_field->getId()}"
+                                <a href="{token_url path='/admin/module/customfields/delete/%id' id=$custom_field->getId()}"
                                    class="btn btn-sm btn-danger"
                                    title="{intl l='Supprimer' d='customfields'}"
-                                   onclick="return confirm('{intl l='Supprimer ce champ personnalisé ?' d='customfields'}');">
+                                   data-customfields-delete="{intl l='Supprimer ce champ personnalisé ?' d='customfields'}">
                                     <i class="glyphicon glyphicon-trash"></i>
                                 </a>
                             </td>
@@ -103,10 +103,10 @@
                                                title="{intl l='Modifier' d='customfields'}">
                                                 <i class="glyphicon glyphicon-edit"></i>
                                             </a>
-                                            <a href="{url path='/admin/module/customfields/delete/%id' id=$sub_cf->getId()}"
+                                            <a href="{token_url path='/admin/module/customfields/delete/%id' id=$sub_cf->getId()}"
                                                class="btn btn-xs btn-danger"
                                                title="{intl l='Supprimer' d='customfields'}"
-                                               onclick="return confirm('{intl l='Supprimer ce sous-champ ?' d='customfields'}');">
+                                               data-customfields-delete="{intl l='Supprimer ce sous-champ ?' d='customfields'}">
                                                 <i class="glyphicon glyphicon-trash"></i>
                                             </a>
                                         </td>

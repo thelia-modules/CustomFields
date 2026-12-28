@@ -96,16 +96,9 @@
                                 });
                             }
 
-                            document.querySelectorAll('.delete-custom-field-image').forEach(function(link) {
-                                link.addEventListener('click', function(e) {
-                                    const confirmMessage = this.getAttribute('data-confirm');
-                                    if (!confirm(confirmMessage)) {
-                                        e.preventDefault();
-                                    }
-                                });
-                            });
                         });
                         </script>
+                        {include file="./includes/post-delete.html"}
                     </div>
                 {else}
                     <div class="alert alert-info">
